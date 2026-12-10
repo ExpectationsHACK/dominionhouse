@@ -15,7 +15,9 @@ const REPLY_TO = process.env.EMAIL_REPLY_TO?.trim() || CONTACT_EMAIL;
 
 export const emailMode: "live" | "console" = API_KEY ? "live" : "console";
 
-const resend = API_KEY ? new Resend(API_KEY) : null;
+/** The Resend client, or null in console mode. Shared with the blog newsletter. */
+export const resend = API_KEY ? new Resend(API_KEY) : null;
+export const EMAIL_REPLY_TO = REPLY_TO;
 
 export type SendArgs = {
   to: string;
@@ -23,6 +25,10 @@ export type SendArgs = {
   html: string;
   template: string;
   registrantId?: string | null;
+  /** Overrides the default sender, e.g. the blog's. */
+  from?: string;
+  /** Extra headers, e.g. List-Unsubscribe on newsletter mail. */
+  headers?: Record<string, string>;
 };
 
 /**
@@ -52,11 +58,12 @@ export async function sendEmail(args: SendArgs) {
 
   try {
     const result = await resend.emails.send({
-      from: FROM,
+      from: args.from ?? FROM,
       replyTo: REPLY_TO,
       to: args.to,
       subject: args.subject,
       html: args.html,
+      headers: args.headers,
     });
 
     if (result.error) throw new Error(result.error.message);

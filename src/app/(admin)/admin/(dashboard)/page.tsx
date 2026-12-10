@@ -7,6 +7,7 @@ import { campDashboard } from "@/lib/admin-stats";
 import { BOOTCAMP, bootcampPhase, daysAgo } from "@/lib/bootcamp";
 import { requireActiveCamp } from "@/lib/camp";
 import { db } from "@/lib/db";
+import { BLOG_ROLES, livePostWhere } from "@/lib/blog";
 import { campDateRange, daysUntil } from "@/lib/dates";
 import { formatKobo } from "@/lib/money";
 import { emailMode } from "@/lib/email/send";
@@ -29,7 +30,8 @@ export default async function GlobalAdminPage({
   const showMoney = can(admin.role, FINANCE_ROLES);
   const weekAgo = daysAgo(7);
 
-  const [campStats, sgbTotal, sgbWeek, partnersActive, partnerInterest, newVisitors, failedEmails] =
+  const showBlog = can(admin.role, [...BLOG_ROLES]);
+  const [campStats, sgbTotal, sgbWeek, partnersActive, partnerInterest, newVisitors, failedEmails, blogLive, blogDrafts] =
     await Promise.all([
       campDashboard(camp.id),
       db.sgbRegistration.count(),
@@ -38,6 +40,8 @@ export default async function GlobalAdminPage({
       showMoney ? db.partnerInterest.count() : Promise.resolve(0),
       db.visitor.count({ where: { status: "NEW" } }),
       db.emailLog.count({ where: { status: "FAILED" } }),
+      showBlog ? db.blogPost.count({ where: livePostWhere() }) : Promise.resolve(0),
+      showBlog ? db.blogPost.count({ where: { status: "DRAFT" } }) : Promise.resolve(0),
     ]);
 
   const phase = bootcampPhase();
@@ -126,6 +130,18 @@ export default async function GlobalAdminPage({
             },
           ]}
         />
+        {showBlog ? (
+          <DeskCard
+            href="/admin/blog"
+            eyebrow="Church · dominionhouse.org/blog"
+            title="Blog"
+            note="Articles for search and sharing: write, check SEO, publish."
+            figures={[
+              { label: "Live articles", value: blogLive },
+              { label: "Drafts", value: blogDrafts },
+            ]}
+          />
+        ) : null}
       </div>
     </div>
   );

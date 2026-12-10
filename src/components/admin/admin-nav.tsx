@@ -31,6 +31,14 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
     items: [{ href: "/admin/bootcamp", label: "Bootcamp desk" }],
   },
   {
+    heading: "Blog",
+    items: [
+      { href: "/admin/blog", label: "Articles", roles: ["SUPER_ADMIN", "ADMIN"] },
+      { href: "/admin/blog/subscribers", label: "Subscribers", roles: ["SUPER_ADMIN", "ADMIN"] },
+      { href: "/admin/blog/comments", label: "Comments", roles: ["SUPER_ADMIN", "ADMIN"] },
+    ],
+  },
+  {
     heading: "Church",
     items: [
       { href: "/admin/visitors", label: "Visitors" },

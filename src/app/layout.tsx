@@ -72,6 +72,12 @@ export const metadata: Metadata = {
       "The church that never sleeps. Nine campuses across four countries. Fresh Fire Camp Meeting 2027 registration is open.",
   },
   robots: { index: true, follow: true },
+  // Proves ownership to Google Search Console and Bing Webmaster Tools (set the
+  // codes they give you in Netlify's environment variables).
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  },
 };
 
 export const viewport: Viewport = {

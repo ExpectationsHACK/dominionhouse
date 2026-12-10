@@ -740,3 +740,107 @@ model PartnerInterest {
   @@index([createdAt])
   @@index([email])
 }
+
+// ──────────────────────────────────────────────────────────────── blog ──────
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Articles at /blog, written at /admin/blog. The body is Markdown.
+model BlogPost {
+  id             String     @id @default(cuid())
+  slug           String     @unique
+  title          String
+  /// One or two sentences: the listing card, and the meta description when none is set.
+  excerpt        String
+  body           String
+  coverImageUrl  String?
+  coverImageAlt  String?
+  category       String?
+  tags           String[]   @default([])
+  authorName     String
+  /// Search-result title and description; fall back to the title and excerpt.
+  seoTitle       String?
+  seoDescription String?
+  /// The phrase the article is written to be found for (drives the admin SEO checks).
+  focusKeyword   String?
+  featured       Boolean    @default(false)
+  status         PostStatus @default(DRAFT)
+  publishedAt    DateTime?
+  /// Readers can comment (comments still wait for approval).
+  allowComments  Boolean    @default(true)
+  /// Page views (people, not bots) and hearts.
+  views          Int        @default(0)
+  likes          Int        @default(0)
+  /// When it went out as a newsletter, and to how many subscribers.
+  emailedAt      DateTime?
+  emailedCount   Int?
+
+  comments BlogComment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, publishedAt])
+  @@map("blog_posts")
+}
+
+enum SubscriberStatus {
+  /// Signed up; waiting for them to click the confirmation link.
+  PENDING
+  ACTIVE
+  UNSUBSCRIBED
+}
+
+/// Newsletter subscribers: new articles are emailed to everyone ACTIVE.
+/// Managed at /admin/blog/subscribers.
+model Subscriber {
+  id             String           @id @default(cuid())
+  email          String           @unique
+  name           String?
+  status         SubscriberStatus @default(PENDING)
+  /// Secret in the confirm and unsubscribe links.
+  token          String           @unique
+  /// Where they signed up, e.g. "/blog/how-to-pray" or "admin".
+  source         String?
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@map("blog_subscribers")
+}
+
+enum CommentStatus {
+  /// Waiting for a staff member to approve it.
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+/// Reader comments on articles, shown once approved at /admin/blog/comments.
+model BlogComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      BlogPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  /// A staff reply sits under the comment it answers.
+  parentId  String?
+  name      String
+  /// Never shown on the site.
+  email     String?
+  body      String
+  status    CommentStatus @default(PENDING)
+  /// Written by staff from the admin, shown as "Dominion House".
+  isStaff   Boolean       @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([postId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("blog_comments")
+}
+

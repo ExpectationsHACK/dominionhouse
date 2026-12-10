@@ -26,6 +26,8 @@ import {
 import { remainingUntil } from "@/lib/countdown";
 import { formatKobo } from "@/lib/money";
 import { getPublicCamp, getPublicMedia } from "@/lib/public-data";
+import { latestPosts } from "@/lib/blog";
+import { PostCard } from "./blog/post-card";
 import { SERVICE_CLIPS } from "@/lib/site-videos";
 
 export const metadata: Metadata = {
@@ -99,9 +101,10 @@ export default async function HomePage() {
   const cheapest = camp?.priceTiers.length
     ? Math.min(...camp.priceTiers.map((tier) => tier.amountKobo))
     : null;
-  const [pastorRows, clipRows] = await Promise.all([
+  const [pastorRows, clipRows, posts] = await Promise.all([
     getPublicMedia("PASTORS"),
     getPublicMedia("SERVICE_VIDEOS").then((rows) => rows.filter((row) => row.videoUrl)),
+    latestPosts(3).catch(() => []),
   ]);
   const clips = clipRows.length
     ? clipRows.map((row) => ({
@@ -347,6 +350,30 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      {/* ── from the blog (only once there are articles) ─────────────────── */}
+      {posts.length ? (
+        <section className="border-t border-ink/12 bg-bone" aria-labelledby="home-blog-heading">
+          <div className="mx-auto max-w-[1400px] px-5 py-20 sm:px-8 sm:py-24">
+            <Reveal className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Eyebrow>From the blog</Eyebrow>
+                <h2 id="home-blog-heading" className="display mt-4 text-[clamp(2.25rem,6vw,4.5rem)]">
+                  Grow all through the week
+                </h2>
+              </div>
+              <ButtonLink href="/blog" variant="outline">
+                All articles
+              </ButtonLink>
+            </Reveal>
+            <Reveal as="div" className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {posts.map((post) => (
+                <PostCard key={post.slug} post={post} />
+              ))}
+            </Reveal>
+          </div>
+        </section>
+      ) : null}
+
       {/* ── campuses ─────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden border-t border-ink/15 bg-sky text-ink">
         <HillContours className="absolute inset-x-0 top-0 h-[60%] w-full text-brass" lines={16} />
