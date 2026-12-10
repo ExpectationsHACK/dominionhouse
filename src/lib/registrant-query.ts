@@ -11,6 +11,7 @@ export type RegistrantFilters = {
   room?: string;
   department?: string;
   lighthouse?: string;
+  source?: string;
   page?: string;
   sort?: string;
 };
@@ -21,6 +22,16 @@ const STATUSES = new Set(["PENDING", "PARTIALLY_PAID", "PAID", "CANCELLED", "WAI
 const GENDERS = new Set(["MALE", "FEMALE"]);
 
 export const PAGE_SIZE = 25;
+
+/** Where a registration came from (`importedFrom`, set by the import scripts). */
+export const SOURCE_LARK = "LARK form";
+export const SOURCE_CIM = "Fresh Fire Camp 2027 - CIM form";
+export const SOURCE_OPTIONS = [
+  { value: "site", label: "Registered on the site" },
+  { value: "lark", label: "LARK form" },
+  { value: "cim", label: "CIM form" },
+  { value: "not-cim", label: "Everyone except CIM" },
+] as const;
 
 /**
  * Turns the query string into a Prisma filter. Every value is checked against
@@ -69,6 +80,12 @@ export function buildRegistrantWhere(
     and.push({ lighthouse: { equals: filters.lighthouse.trim(), mode: "insensitive" } });
   }
 
+  if (filters.source === "site") and.push({ importedFrom: null });
+  if (filters.source === "lark") and.push({ importedFrom: SOURCE_LARK });
+  if (filters.source === "cim") and.push({ importedFrom: SOURCE_CIM });
+  // A plain "not" would also drop the site's own registrations (importedFrom null).
+  if (filters.source === "not-cim") and.push({ OR: [{ importedFrom: null }, { importedFrom: { not: SOURCE_CIM } }] });
+
   if (filters.room === "assigned") and.push({ roomAssignment: { isNot: null } });
   if (filters.room === "unassigned") {
     and.push({ roomAssignment: { is: null } });
@@ -104,6 +121,7 @@ export function countActiveFilters(filters: RegistrantFilters) {
     filters.room,
     filters.department,
     filters.lighthouse,
+    filters.source,
   ].filter((value) => Boolean(value?.trim())).length;
 }
 

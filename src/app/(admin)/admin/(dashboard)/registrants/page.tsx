@@ -15,6 +15,7 @@ import {
   buildRegistrantOrder,
   buildRegistrantWhere,
   countActiveFilters,
+  SOURCE_OPTIONS,
   PAGE_SIZE,
   parsePage,
   type RegistrantFilters,
@@ -143,6 +144,12 @@ export default async function RegistrantsPage({
             { value: "unassigned", label: "Needs a room" },
             { value: "personal", label: "Wants personal room" },
           ]}
+        />
+        <FilterSelect
+          name="source"
+          label="Source"
+          value={filters.source}
+          options={SOURCE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
         />
         <FilterSelect
           name="lighthouse"
